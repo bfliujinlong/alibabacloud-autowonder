@@ -9,8 +9,11 @@ function loadRenderer(): Promise<Renderer> {
   return import.meta.env.DEV ? import('./scene/scene') : import(/* @vite-ignore */ rendererUrl);
 }
 
-export function OfficeScene({ visual, onMember, onDecisions, onTick }: {
+export type OfficeTheme = 'light' | 'dark';
+
+export function OfficeScene({ visual, theme = 'light', onMember, onDecisions, onTick }: {
   visual: VisualState;
+  theme?: OfficeTheme;
   onMember: (id: number) => void;
   onDecisions?: () => void;
   onTick?: () => void;
@@ -26,6 +29,9 @@ export function OfficeScene({ visual, onMember, onDecisions, onTick }: {
   openDecisions.current = onDecisions;
   const [engine, setEngine] = useState<Renderer>();
   const [failed, setFailed] = useState(false);
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+  const sceneRef = useRef<ReturnType<Renderer['createOffice']> | null>(null);
   useEffect(() => {
     let active = true;
     loadRenderer().then(renderer => { if (active) setEngine(renderer); })
@@ -42,7 +48,8 @@ export function OfficeScene({ visual, onMember, onDecisions, onTick }: {
     let created: ReturnType<Renderer['createOffice']> | undefined;
     try {
       created = engine.createOffice(container, labels.current, visual, id => select.current(id), t,
-        { open: () => openDecisions.current?.(), available: () => !!openDecisions.current });
+        { open: () => openDecisions.current?.(), available: () => !!openDecisions.current },
+        { theme: themeRef.current });
       created.render(visual.time);
     } catch {
       created?.dispose();
@@ -50,6 +57,7 @@ export function OfficeScene({ visual, onMember, onDecisions, onTick }: {
       return;
     }
     const scene = created;
+    sceneRef.current = scene;
     const canvas = container.querySelector('canvas');
     function onContextLost(event: Event) {
       event.preventDefault();
@@ -83,9 +91,12 @@ export function OfficeScene({ visual, onMember, onDecisions, onTick }: {
       cancelAnimationFrame(frame);
       canvas?.removeEventListener('webglcontextlost', onContextLost);
       canvas?.removeEventListener('webglcontextrestored', onContextRestored);
+      if (sceneRef.current === scene) sceneRef.current = null;
       scene.dispose();
     };
   }, [engine, visual, i18n.language, t]);
+  // 开灯/关灯只改灯光与环境参数，不重建 WebGL 场景。
+  useEffect(() => { sceneRef.current?.setTheme(theme); }, [theme]);
   return (
     <div className="awo-viewport">
       <div className="awo-canvas" ref={host} />

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeftOutlined, ArrowRightOutlined, CheckCircleOutlined, ClockCircleOutlined, CloseOutlined,
+  ArrowLeftOutlined, ArrowRightOutlined, BulbFilled, BulbOutlined, CheckCircleOutlined, ClockCircleOutlined, CloseOutlined,
   DeploymentUnitOutlined, FileTextOutlined, FullscreenExitOutlined, FullscreenOutlined,
   LoadingOutlined, ReloadOutlined, TeamOutlined,
 } from '@ant-design/icons';
@@ -30,6 +30,12 @@ const emptyValue = '—';
 const count = (value?: number | null) => value == null ? emptyValue : formatNumber(value);
 const shortTime: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 const simulationJobs = ['job0', 'job1', 'job2', 'job3', 'job4', 'job5'] as const;
+const themeStorageKey = 'awo.office.theme';
+type OfficeTheme = 'light' | 'dark';
+// 默认开灯（亮色）；只有用户主动按过「关灯」才回到原来的暗色黑灯工厂。
+function storedTheme(): OfficeTheme {
+  try { return localStorage.getItem(themeStorageKey) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+}
 
 function memberStatus(person: OfficeMember) {
   if (person.state !== 'idle' && person.state !== 'unknown') return person.state;
@@ -108,7 +114,12 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
   const [scenePage, setScenePage] = useState(1);
   const [memberId, setMemberId] = useState<number | null>(null);
   const [decisionsOpen, setDecisionsOpen] = useState(false);
+  const [theme, setTheme] = useState<OfficeTheme>(storedTheme);
   const [full, setFull] = useState(false);
+  const lit = theme === 'light';
+  useEffect(() => {
+    try { localStorage.setItem(themeStorageKey, theme); } catch { /* 无痕模式禁用存储时，只在本次会话生效 */ }
+  }, [theme]);
   const [expanded, setExpanded] = useState(wall);
   const isFullscreen = full || expanded;
   const { isMobile } = useDisplayMode();
@@ -209,7 +220,7 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
     }
   }
   return (
-    <div className={`awo${expanded ? ' awo--expanded' : ''}${wall && isFullscreen ? ' awo--wall' : ''}`} ref={root}>
+    <div className={`awo${expanded ? ' awo--expanded' : ''}${wall && isFullscreen ? ' awo--wall' : ''}`} data-theme={theme} ref={root}>
       <div className="awo-grid">
         <section className="awo-stage" aria-label={t('space')}>
           <header className="awo-header">
@@ -221,6 +232,10 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
               <span className={`awo-source${demo || simulation ? ' awo-source--demo' : ''}`}><i />
                 {t(demo ? 'demo' : simulation ? 'simulationMode' : 'workspaceData')}
               </span>
+              <button type="button" className="awo-lamp" aria-pressed={lit}
+                onClick={() => setTheme(lit ? 'dark' : 'light')} title={t(lit ? 'lightsOff' : 'lightsOn')}>
+                {lit ? <BulbFilled /> : <BulbOutlined />}<span>{t(lit ? 'lightsOff' : 'lightsOn')}</span>
+              </button>
               {onToggleSimulation && <button type="button" className="awo-simulate" disabled={!simulation && !snapshot?.members?.length} onClick={onToggleSimulation}>{t(simulation ? 'stopSimulation' : 'simulate')}</button>}
               {onRefresh && <button type="button" className="awo-icon" onClick={onRefresh} disabled={refreshing} aria-label={t('refresh')}>
                 {refreshing ? <LoadingOutlined /> : <ReloadOutlined />}
@@ -230,7 +245,7 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
               </button>
             </div>
           </header>
-          <OfficeScene visual={visual} onMember={setMemberId}
+          <OfficeScene visual={visual} theme={theme} onMember={setMemberId}
             onDecisions={canOpenDecisions ? () => setDecisionsOpen(true) : undefined}
             onTick={simulation ? syncSimRoster : onTick} />
         </section>

@@ -16,8 +16,10 @@ import {door,supplyPose,PREPARATION_SECONDS,ENTRY_SECONDS,SUPPLY_DROP_TIME} from
 const C={floor:0x62666a,edge:0x414747,wood:0xb3b9d0,lightWood:0xd0d3e7,wall:0x535964,dark:0x272531,mint:0xaca6e5,white:0xdcdee8};
 const drawingPixelBudget = 5_000_000;
 
+// 开灯(亮色)/关灯(暗色, 原黑灯工厂)两套灯光预设。
+export type OfficeTheme = 'light' | 'dark';
 export function createOffice(container:HTMLElement, labels:HTMLElement, sim:VisualState, onMember:(id:number)=>void, t: Translate,
-  decisions?: { open: () => void; available: () => boolean }){
+  decisions?: { open: () => void; available: () => boolean }, options?: { theme?: OfficeTheme }){
   const scene=new THREE.Scene();
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.shadowMap.enabled = true;
@@ -33,7 +35,8 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
   renderer.domElement.setAttribute('role','img');container.append(renderer.domElement);
   const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,100);
   camera.position.set(23,25,29);camera.lookAt(0,.3,0);
-  scene.add(new THREE.HemisphereLight(0xf2f5f3, 0x494b49, 2.4));
+  const hemi = new THREE.HemisphereLight(0xf2f5f3, 0x494b49, 2.4);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff4e6, 3.55);
   sun.position.set(-5, 17, 8);
   sun.castShadow = true;
@@ -45,6 +48,22 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
   const fill = new THREE.DirectionalLight(0xc4d4db, 1.4);
   fill.position.set(12, 8, -8);
   scene.add(fill);
+  // 亮色靠提亮环境光 + 压低太阳光对比实现，不重写每件家具的颜色常量。
+  const lighting: Record<OfficeTheme, { hemi: number; sun: number; fill: number; exposure: number; sky: number; ground: number }> = {
+    light: { hemi: 3.05, sun: 2.5, fill: 1.85, exposure: 1.12, sky: 0xffffff, ground: 0x98a4ae },
+    dark: { hemi: 2.4, sun: 3.55, fill: 1.4, exposure: 1.3, sky: 0xf2f5f3, ground: 0x494b49 },
+  };
+  function applyTheme(theme: OfficeTheme) {
+    const preset = lighting[theme];
+    hemi.intensity = preset.hemi;
+    hemi.color.setHex(preset.sky);
+    hemi.groundColor.setHex(preset.ground);
+    sun.intensity = preset.sun;
+    fill.intensity = preset.fill;
+    renderer.toneMappingExposure = preset.exposure;
+    container.dataset.theme = theme;
+  }
+  applyTheme(options?.theme === 'dark' ? 'dark' : 'light');
   const root=new THREE.Group();scene.add(root);
   const materials = new Map<number, THREE.MeshStandardMaterial>();
   function mat(color: number) {
@@ -687,14 +706,16 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
   const observer=new ResizeObserver(resize);observer.observe(container);resize();
   const v=new THREE.Vector3();
   const previousAngles=robots.map(()=>0);
+  const motionQuery=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const zoneSeen=[...sim.zoneChanges];
   const zoneChangedAt = zoneSeen.map(() => -Infinity);
   const restoreShadows = () => { renderer.shadowMap.needsUpdate = true; };
   renderer.domElement.addEventListener('webglcontextrestored', restoreShadows);
   let lastPending: number | null | undefined, lastDone: number | null | undefined;
   let disposed=false;
-  return {render(time:number){
+  return {setTheme(theme: OfficeTheme){applyTheme(theme);},render(time:number){
     if(disposed)return;
+    const calm=motionQuery?.matches??false;
     if (displayDensity !== window.devicePixelRatio) resize();
     const supply=supplyPose(sim.supplyTime ?? time),preparation=sim.preparation,inventory=sim.fileInventory;
     container.dataset.supply=supply.carrying?'carrying':supply.walking?'walking':'idle';
@@ -747,9 +768,9 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
         const atTaskDesk=dispatch.pickups.some(([x,z])=>Math.hypot(x-a.position[0],z-a.position[1])<.1);
         const discussing = a.state === 'reviewing' || a.state === 'decision';
         const facing=discussing?Math.atan2(manager.group.position.x-a.position[0], manager.group.position.z-a.position[1]):i===7?Math.PI:sit>0?(a.seatKind==='work'?Math.PI:0):atTaskDesk?0:previousAngles[i];
-        r.group.rotation.y=facing+Math.sin(time*.2+i)*.035;
+        r.group.rotation.y=facing+(calm?0:Math.sin(time*.2+i)*.035);
       }
-      const gait=moving?Math.sin(a.walk*12)*.45:0;r.left.rotation.x=gait-Math.PI/2*sit;r.right.rotation.x=-gait-Math.PI/2*sit;r.knees.forEach(knee=>knee.rotation.x=Math.PI/2*sit);r.group.position.y=.13+(a.seatKind==='waiting'?waitingSeatRootY-.13:0)*sit+(moving?Math.abs(Math.sin(a.walk*12))*.035:Math.sin(time*1.7+i)*.008);
+      const gait=moving?Math.sin(a.walk*12)*(calm?.16:.45):0;r.left.rotation.x=gait-Math.PI/2*sit;r.right.rotation.x=-gait-Math.PI/2*sit;r.knees.forEach(knee=>knee.rotation.x=Math.PI/2*sit);r.group.position.y=.13+(a.seatKind==='waiting'?waitingSeatRootY-.13:0)*sit+(moving?Math.abs(Math.sin(a.walk*12))*(calm?.012:.035):(calm?0:Math.sin(time*1.7+i)*.008));
       const currentTask=sim.tasks.find(task=>task.id===a.taskId);
       const age=currentTask?taskAge(currentTask,time):0;
       const received=currentTask&&age>=(currentTask.agents[0]===i?5.8:7.6);
@@ -799,8 +820,8 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
     visitorLabel.style.display = sim.mode === 'live' && supply.visible && !supply.leaving ? '' : 'none';
     visitorPoint.set(supply.position[0], 2.3, supply.position[1]);
     supervisor.group.rotation.y=supply.walking?supply.heading:Math.PI;
-    supervisor.animate(time,false,supply.walking);
-    manager.animate(time, !!review || !!participant);
+    supervisor.animate(time,false,supply.walking,calm?.25:1);
+    manager.animate(time, !!review || !!participant,false,calm?.25:1);
     if (participant) {
       const direction = Math.atan2(participant.position[0] - chairX, participant.position[1] - chairZ);
       manager.head.rotation.y += THREE.MathUtils.clamp(direction - manager.group.rotation.y, -.55, .55);

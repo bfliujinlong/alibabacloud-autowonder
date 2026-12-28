@@ -98,5 +98,7 @@
   "cuePass": "Handing over work",
   "cueReceive": "Taking over",
   "cueDeliver": "Delivering results",
-  "loungeCount": "Resting · {{total}}"
+  "loungeCount": "Resting · {{total}}",
+  "lightsOn": "Lights on",
+  "lightsOff": "Lights off"
 }

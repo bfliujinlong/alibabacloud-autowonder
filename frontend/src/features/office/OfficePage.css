@@ -274,3 +274,114 @@ html .aw-content-frame > .awo:not(:fullscreen):not(.awo--expanded) {
     overflow-y: auto;
   }
 }
+
+
+/* ── 开灯 / 关灯（亮色主题）────────────────────────────────────────────
+   页面默认亮色（data-theme="light"）；按「关灯」写回 data-theme="dark"，
+   回到本文件上半部的暗色「黑灯工厂」。这里只覆盖配色，不改布局尺寸。 */
+.awo[data-theme],
+.awo[data-theme] :where(.awo-stage, .awo-panel, .awo-icon, .awo-metric, .awo-row, .awo-avatar,
+  .awo-member-state, .awo-dialog, .awo-team-filter select, .awo-simulate, .awo-source,
+  .awo-lamp, .awo-scene-fallback) {
+  transition: background-color .38s ease, border-color .38s ease, color .38s ease, box-shadow .38s ease;
+}
+
+.awo-lamp {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; background: #242c3e;
+  font-size: 12px; line-height: 1.2;
+}
+.awo-lamp .anticon { font-size: 14px; }
+.awo-lamp:hover:not(:disabled) { background: #303c56; }
+/* aria-pressed=true 即当前是亮色，按钮文案提示下一步动作「关灯」 */
+.awo-lamp[aria-pressed='true'] { border-color: #c9a13e; background: #3a3324; color: #ffe4a8; }
+.awo-lamp[aria-pressed='true'] .anticon { color: #ffd166; }
+.awo-lamp[aria-pressed='false'] .anticon { color: #8e9bb4; }
+
+.awo[data-theme='light'] {
+  --ink: #1a2230;
+  --muted: #5c687a;
+  --line: #d7deea;
+  --accent: #1677ff;
+  --pending: #a5670c;
+  --active: #1677ff;
+  --done: #0f7b5b;
+  color-scheme: light;
+  color: var(--ink);
+  background: #f4f7fc;
+  border-color: #e2e8f2;
+}
+.awo[data-theme='light'] .awo-stage {
+  border-color: var(--line);
+  background:
+    radial-gradient(ellipse at 48% 47%, #ffffff 0%, #eef2f9 62%, #e6ecf5 88%),
+    #eef2f9;
+}
+.awo[data-theme='light'] .awo-stage::before {
+  background-image: radial-gradient(#93a4c433 .7px, transparent .8px);
+}
+.awo[data-theme='light'] .awo-header-tools .awo-source { border-color: #b6dfcc; background: #eaf7f1; color: #10684a; }
+.awo[data-theme='light'] .awo-source--demo { border-color: #ecd5ac; background: #fdf3e2; color: #8a5a12; }
+.awo[data-theme='light'] .awo-icon { background: #ffffff; border-color: var(--line); }
+.awo[data-theme='light'] .awo-icon:hover:not(:disabled) { background: #e9effb; }
+.awo[data-theme='light'] .awo-simulate { background: #ffffff; border-color: var(--line); }
+.awo[data-theme='light'] .awo-simulate:hover:not(:disabled) { background: #e9effb; }
+.awo[data-theme='light'] .awo-lamp { background: #ffffff; }
+.awo[data-theme='light'] .awo-lamp:hover:not(:disabled) { background: #e9effb; }
+.awo[data-theme='light'] .awo-lamp[aria-pressed='true'] { border-color: #e0b64a; background: #fff7e2; color: #8a5f0a; }
+.awo[data-theme='light'] .awo-lamp[aria-pressed='false'] .anticon { color: #8b96a8; }
+
+/* 场景里的人物浮标 / 气泡：暗底改白底，保证浅色画布上仍然读得清 */
+.awo[data-theme='light'] .awo-labels .agent-label {
+  border-color: #c3cddf; background: #ffffffec; color: #1b2434; box-shadow: 0 1px 3px #1a223014;
+}
+.awo[data-theme='light'] .awo-labels .agent-label:not(.busy):not(:focus-visible):not(:hover) { color: #4c586c; }
+.awo[data-theme='light'] .awo-labels .agent-label:focus-visible,
+.awo[data-theme='light'] .awo-labels .agent-label:hover { background: #e6eefc; }
+.awo[data-theme='light'] .awo-labels .visitor-label,
+.awo[data-theme='light'] .awo-labels .completion-bubble { color: #0d5f55; background: #e2f6f2; border-color: #7cc3b8; }
+.awo[data-theme='light'] .awo-labels .decision-bubble { color: #7a4a08; background: #fdf0d8; border-color: #d8b274; }
+.awo[data-theme='light'] .awo-labels button.decision-bubble:enabled:is(:hover, :focus-visible) { background: #f8e2b8; }
+.awo[data-theme='light'] .awo-labels .agent-label[data-action^='cue'] {
+  --speech: #1b7a6d;
+  border-color: color-mix(in srgb, var(--speech) 42%, #ffffff);
+  background: #f2fbf8; color: #162a2a; box-shadow: 0 3px 9px #1a223026;
+}
+.awo[data-theme='light'] .awo-labels .agent-label[data-action^='cue'] span { color: var(--speech); }
+.awo[data-theme='light'] .awo-labels .agent-label[data-action='cueWork'] { --speech: #1a56c4; background: #f1f6ff; }
+.awo[data-theme='light'] .awo-labels .agent-label:is([data-action='cuePass'], [data-action='cueReceive']) { --speech: #5b45b8; background: #f5f2ff; }
+.awo[data-theme='light'] .awo-labels .agent-label[data-action='cueReview'] { --speech: #96620e; background: #fff8ec; }
+
+.awo[data-theme='light'] .awo-panel {
+  border-color: var(--line);
+  background: linear-gradient(160deg, #ffffff, #f3f6fc 66%);
+  box-shadow: 0 1px 2px #1a22300a;
+}
+.awo[data-theme='light'] .awo-panel-title h2 .anticon { color: #3b6fd4; }
+.awo[data-theme='light'] .awo-metric { border-color: #e2e8f3; background: #f7f9fd; }
+.awo[data-theme='light'] .awo-row:hover { border-color: #c9d6ea; background: #eaf0fb; color: var(--ink); }
+.awo[data-theme='light'] .awo-avatar { background: #e6edfa; }
+.awo[data-theme='light'] .awo-member-state { background: #eef2f9; color: #4a5567; }
+.awo[data-theme='light'] .awo-member-state[data-state='working'] { color: #1a56c4; background: #e4edff; }
+.awo[data-theme='light'] .awo-member-state[data-state='preparing'] { color: #1a56c4; background: #e4edff; }
+.awo[data-theme='light'] .awo-member-state[data-state='paused'] { color: #4a5567; background: #eceff5; }
+.awo[data-theme='light'] .awo-member-state[data-state='waiting'] { color: #8a5608; background: #fdf1de; }
+.awo[data-theme='light'] .awo-online { color: #0f7b5b; }
+.awo[data-theme='light'] .awo p.awo-notice { color: #7a5512; background: #fdf4e4; }
+.awo[data-theme='light'] .awo-team-filter select { background: #ffffff; border-color: var(--line); }
+.awo[data-theme='light'] .awo-insight-metrics > div { border-left-color: #cfdaeb; }
+.awo[data-theme='light'] .awo-insight-metrics dd { color: #1a2230; }
+.awo[data-theme='light'] .awo-activity-row [data-status='FAILED'],
+.awo[data-theme='light'] .awo-activity-row [data-status='TIMEOUT'] { color: #b3352a; }
+.awo[data-theme='light'] .awo-scene-fallback { background: #ffffff; border: 1px solid var(--line); }
+.awo[data-theme='light'] .awo-dialog { background: #ffffff; border-color: #cfdaeb; box-shadow: 0 18px 54px #1a223033; }
+.awo[data-theme='light'] .awo-dialog::backdrop { background: #1b243044; }
+
+html[data-ui-layout='mobile'] .awo-lamp { min-height: 40px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .awo[data-theme],
+  .awo[data-theme] :where(.awo-stage, .awo-panel, .awo-icon, .awo-metric, .awo-row, .awo-avatar,
+    .awo-member-state, .awo-dialog, .awo-team-filter select, .awo-simulate, .awo-source,
+    .awo-lamp, .awo-scene-fallback) { transition: none; }
+}

@@ -98,5 +98,7 @@
   "cuePass": "交接给同事",
   "cueReceive": "接手任务",
   "cueDeliver": "交付成果",
-  "loungeCount": "{{total}} 人休息中"
+  "loungeCount": "{{total}} 人休息中",
+  "lightsOn": "开灯",
+  "lightsOff": "关灯"
 }
